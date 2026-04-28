@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>社労士学習スケジュール 2026</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans JP', sans-serif; background: #0D1117; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #161B22; }
+    ::-webkit-scrollbar-thumb { background: #30363D; border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useMemo } = React;
+
+const BG_MAIN = "#0D1117";
+const BG_CARD = "#161B22";
+const BG_BORDER = "#21262D";
+const PC = {
+  1: { color: "#4A9EFF", label: "フェーズⅠ：インプット完成" },
+  2: { color: "#F5A623", label: "フェーズⅡ：弱点潰し" },
+  3: { color: "#E8445A", label: "フェーズⅢ：仕上げ" },
+};
+const SOCIAL_COLORS = ["#4A9EFF","#9B59B6","#2ECC71","#4A9EFF","#9B59B6","#F5A623","#8B949E"];
+const DAY_NAMES = ["月","火","水","木","金","土","日"];
+const TASK_COLORS = ["#4A9EFF","#F5A623","#2ECC71"];
+const TASK_LABELS = ["テキスト演習","トレ問実施","思い出し確認"];
+const TASK_KEYS = ["text","toreq","review"];
+const SOCIAL_SUBJECTS = ["国年","厚年","健保","国年","厚年","横断","振り返り"];
+
+const WEEK_DATA = [
+  { id:"w1",phase:1,label:"第1週",period:"4/28〜5/4",subject:"労働基準法①",color:"#4A9EFF",
+    goal:"総則〜労働時間の原則を5割理解",round:"トレ問：1回転目",
+    days:[
+      {main:"総則・労働契約(§1〜13)",method:"閉じて3点思い出し",toreq:"労基§1 トレ問5問（選択肢隠し）"},
+      {main:"賃金の定義・支払い原則",method:"閉じて3点思い出し",toreq:"労基§2 トレ問5問"},
+      {main:"労働時間の原則(§32)",method:"閉じて3点思い出し",toreq:"労基§3 トレ問5問"},
+      {main:"休憩・休日(§34〜35)",method:"閉じて3点思い出し",toreq:"労基§4 トレ問5問"},
+      {main:"時間外・休日労働(§36)",method:"閉じて3点思い出し",toreq:"労基§5 トレ問5問"},
+      {main:"W1前半の復習まとめ",method:"横断整理・比較",toreq:"W1全問復習"},
+      {main:"W1振り返り・△×仕分け",method:"1週間の総整理",toreq:"誤問の再チャレンジ"},
+    ]},
+  { id:"w2",phase:1,label:"第2週",period:"5/5〜5/11",subject:"労働基準法②・安全衛生法",color:"#4A9EFF",
+    goal:"変形労働・年休・労安衛の基本を5割理解",round:"トレ問：1回転目",
+    days:[
+      {main:"変形労働時間制(§32の2〜)",method:"閉じて3点思い出し",toreq:"労基変形 トレ問5問"},
+      {main:"年次有給休暇(§39)",method:"閉じて3点思い出し",toreq:"労基年休 トレ問5問"},
+      {main:"就業規則・制裁(§89〜)",method:"閉じて3点思い出し",toreq:"労基就業規則 トレ問5問"},
+      {main:"安衛法：適用・安全管理体制",method:"閉じて3点思い出し",toreq:"安衛§1 トレ問5問"},
+      {main:"安衛法：健康管理・特定業務",method:"閉じて3点思い出し",toreq:"安衛§2 トレ問5問"},
+      {main:"労基②・安衛 横断整理",method:"比較まとめ",toreq:"W2全問復習"},
+      {main:"W2振り返り・弱点確認",method:"1週間の総整理",toreq:"△×問題集中"},
+    ]},
+  { id:"w3",phase:1,label:"第3週",period:"5/12〜5/18",subject:"労災保険法",color:"#4A9EFF",
+    goal:"業務災害・通勤災害の要件と給付を5割理解",round:"トレ問：1回転目",
+    days:[
+      {main:"労災の適用・業務災害の要件",method:"閉じて3点思い出し",toreq:"労災§1 トレ問5問"},
+      {main:"通勤災害の要件",method:"閉じて3点思い出し",toreq:"労災§2 トレ問5問"},
+      {main:"療養・休業補償給付",method:"閉じて3点思い出し",toreq:"労災§3 トレ問5問"},
+      {main:"障害・遺族補償給付",method:"閉じて3点思い出し",toreq:"労災§4 トレ問5問"},
+      {main:"傷病・介護・葬祭料",method:"閉じて3点思い出し",toreq:"労災§5 トレ問5問"},
+      {main:"保険料・費用負担",method:"横断整理",toreq:"W3全問復習"},
+      {main:"W3振り返り・△×仕分け",method:"1週間の総整理",toreq:"誤問の再チャレンジ"},
+    ]},
+  { id:"w4",phase:1,label:"第4週",period:"5/19〜5/25",subject:"雇用保険法",color:"#4A9EFF",
+    goal:"基本手当の要件・日数・金額を5割理解",round:"トレ問：1回転目",
+    days:[
+      {main:"雇保の適用・被保険者種別",method:"閉じて3点思い出し",toreq:"雇保§1 トレ問5問"},
+      {main:"基本手当の受給要件",method:"閉じて3点思い出し",toreq:"雇保§2 トレ問5問"},
+      {main:"所定給付日数・給付制限",method:"閉じて3点思い出し",toreq:"雇保§3 トレ問5問"},
+      {main:"就職促進・教育訓練給付",method:"閉じて3点思い出し",toreq:"雇保§4 トレ問5問"},
+      {main:"雇用継続給付・育児・介護",method:"閉じて3点思い出し",toreq:"雇保§5 トレ問5問"},
+      {main:"保険料・費用負担",method:"横断整理",toreq:"W4全問復習"},
+      {main:"W4振り返り・△×仕分け",method:"1週間の総整理",toreq:"誤問の再チャレンジ"},
+    ]},
+  { id:"w5",phase:1,label:"第5週",period:"5/26〜6/1",subject:"健康保険法①",color:"#4A9EFF",
+    goal:"被保険者・標準報酬・保険料を5割理解",round:"トレ問：1回転目",
+    days:[
+      {main:"健保の適用・被保険者資格",method:"閉じて3点思い出し",toreq:"健保§1 トレ問5問"},
+      {main:"被扶養者の範囲・要件",method:"閉じて3点思い出し",toreq:"健保§2 トレ問5問"},
+      {main:"標準報酬月額・保険料率",method:"閉じて3点思い出し",toreq:"健保§3 トレ問5問"},
+      {main:"保険料の納付・免除",method:"閉じて3点思い出し",toreq:"健保§4 トレ問5問"},
+      {main:"療養の給付・高額療養費",method:"閉じて3点思い出し",toreq:"健保§5 トレ問5問"},
+      {main:"健保①横断整理",method:"比較まとめ",toreq:"W5全問復習"},
+      {main:"W5振り返り・△×仕分け",method:"1週間の総整理",toreq:"誤問の再チャレンジ"},
+    ]},
+  { id:"w6",phase:1,label:"第6週",period:"6/2〜6/8",subject:"健康保険法②",color:"#4A9EFF",
+    goal:"傷病手当金・出産・埋葬を5割理解",round:"トレ問：2回転目",
+    days:[
+      {main:"傷病手当金の要件・計算",method:"閉じて3点思い出し",toreq:"健保§6 トレ問5問"},
+      {main:"出産育児一時金・出産手当金",method:"閉じて3点思い出し",toreq:"健保§7 トレ問5問"},
+      {main:"埋葬料・家族療養費",method:"閉じて3点思い出し",toreq:"健保§8 トレ問5問"},
+      {main:"健保①の弱点を2回転",method:"△×問題演習",toreq:"健保§1〜5 △×問題"},
+      {main:"健保②の弱点を2回転",method:"△×問題演習",toreq:"健保§6〜8 △×問題"},
+      {main:"健保全体横断整理",method:"比較まとめ",toreq:"健保 全問復習"},
+      {main:"W6振り返り・最終弱点確認",method:"1週間の総整理",toreq:"健保 誤問チャレンジ"},
+    ]},
+  { id:"w7",phase:1,label:"第7週",period:"6/9〜6/15",subject:"国民年金法",color:"#4A9EFF",
+    goal:"被保険者種別・老齢基礎年金を5割理解",round:"トレ問：1回転目",
+    days:[
+      {main:"国年：被保険者の種別・資格",method:"閉じて3点思い出し",toreq:"国年§1 トレ問5問"},
+      {main:"国年：保険料の種別・免除",method:"閉じて3点思い出し",toreq:"国年§2 トレ問5問"},
+      {main:"老齢基礎年金の要件・額",method:"閉じて3点思い出し",toreq:"国年§3 トレ問5問"},
+      {main:"障害基礎年金の要件・額",method:"閉じて3点思い出し",toreq:"国年§4 トレ問5問"},
+      {main:"遺族基礎年金・寡婦年金",method:"閉じて3点思い出し",toreq:"国年§5 トレ問5問"},
+      {main:"国年 横断整理",method:"比較まとめ",toreq:"W7全問復習"},
+      {main:"W7振り返り・△×仕分け",method:"1週間の総整理",toreq:"誤問の再チャレンジ"},
+    ]},
+  { id:"w8",phase:1,label:"第8週",period:"6/16〜6/22",subject:"厚生年金保険法",color:"#4A9EFF",
+    goal:"老齢厚生年金・在職老齢を5割理解",round:"トレ問：1回転目",
+    days:[
+      {main:"厚年：被保険者・適用事業所",method:"閉じて3点思い出し",toreq:"厚年§1 トレ問5問"},
+      {main:"標準報酬・保険料",method:"閉じて3点思い出し",toreq:"厚年§2 トレ問5問"},
+      {main:"老齢厚生年金の要件・計算",method:"閉じて3点思い出し",toreq:"厚年§3 トレ問5問"},
+      {main:"在職老齢年金・繰下げ",method:"閉じて3点思い出し",toreq:"厚年§4 トレ問5問"},
+      {main:"障害・遺族厚生年金",method:"閉じて3点思い出し",toreq:"厚年§5 トレ問5問"},
+      {main:"厚年 横断整理",method:"比較まとめ",toreq:"W8全問復習"},
+      {main:"W8振り返り・△×仕分け",method:"1週間の総整理",toreq:"誤問の再チャレンジ"},
+    ]},
+  { id:"w9",phase:1,label:"第9週",period:"6/23〜6/29",subject:"労務管理・社会保険一般常識",color:"#4A9EFF",
+    goal:"労務管理・一般常識を5割理解",round:"トレ問：1回転目",
+    days:[
+      {main:"労務管理：雇用形態・就業規則",method:"閉じて3点思い出し",toreq:"労務§1 トレ問5問"},
+      {main:"社保一般：年金制度の概要",method:"閉じて3点思い出し",toreq:"一般§1 トレ問5問"},
+      {main:"社保一般：医療保険制度比較",method:"閉じて3点思い出し",toreq:"一般§2 トレ問5問"},
+      {main:"社保一般：介護保険の概要",method:"閉じて3点思い出し",toreq:"一般§3 トレ問5問"},
+      {main:"フェーズⅠ全体の弱点確認",method:"△×問題演習",toreq:"全科目△×問題"},
+      {main:"フェーズⅠ横断整理",method:"比較まとめ",toreq:"全科目全問復習"},
+      {main:"W9振り返り・フェーズⅠ総評",method:"1週間の総整理",toreq:"弱点科目最終確認"},
+    ]},
+  { id:"w10",phase:2,label:"第10週",period:"6/30〜7/6",subject:"労働系△×問題2回転",color:"#F5A623",
+    goal:"労働系科目の弱点を潰す",round:"トレ問：2〜3回転目",
+    days:[
+      {main:"労基：△×問題1回転目",method:"△×問題集中演習",toreq:"労基 △問題全問"},
+      {main:"安衛：△×問題1回転目",method:"△×問題集中演習",toreq:"安衛 △問題全問"},
+      {main:"労災：△×問題1回転目",method:"△×問題集中演習",toreq:"労災 △問題全問"},
+      {main:"雇保：△×問題1回転目",method:"△×問題集中演習",toreq:"雇保 △問題全問"},
+      {main:"労働系全体：×問題2回転目",method:"×問題集中演習",toreq:"労働系 ×問題全問"},
+      {main:"労働系横断整理",method:"比較まとめ",toreq:"労働系 弱点総復習"},
+      {main:"W10振り返り・弱点メモ",method:"1週間の総整理",toreq:"残△×問題確認"},
+    ]},
+  { id:"w11",phase:2,label:"第11週",period:"7/7〜7/13",subject:"社保系△×問題2回転",color:"#F5A623",
+    goal:"社保系科目の弱点を潰す",round:"トレ問：2〜3回転目",
+    days:[
+      {main:"健保：△×問題1回転目",method:"△×問題集中演習",toreq:"健保 △問題全問"},
+      {main:"国年：△×問題1回転目",method:"△×問題集中演習",toreq:"国年 △問題全問"},
+      {main:"厚年：△×問題1回転目",method:"△×問題集中演習",toreq:"厚年 △問題全問"},
+      {main:"社保系全体：×問題2回転目",method:"×問題集中演習",toreq:"社保系 ×問題全問"},
+      {main:"一般常識：△×問題",method:"△×問題集中演習",toreq:"一般 △問題全問"},
+      {main:"社保系横断整理",method:"比較まとめ",toreq:"社保系 弱点総復習"},
+      {main:"W11振り返り・模試前確認",method:"1週間の総整理",toreq:"全弱点最終確認"},
+    ]},
+  { id:"w12",phase:2,label:"第12週",period:"7/14〜7/20",subject:"大原模試①受験・復習",color:"#F5A623",
+    goal:"模試①の弱点を徹底的に潰す",round:"模試実施",note:"🎯 大原模試①",
+    days:[
+      {main:"模試前：直前総復習",method:"重要ポイント確認",toreq:"全科目キーワード確認"},
+      {main:"大原模試①受験",method:"本番形式・時間計測",toreq:"模試全問（択一・選択）"},
+      {main:"模試①解説確認・労働系",method:"解説精読",toreq:"労働系誤問の再チャレンジ"},
+      {main:"模試①解説確認・社保系",method:"解説精読",toreq:"社保系誤問の再チャレンジ"},
+      {main:"模試①弱点科目を重点復習",method:"△×問題演習",toreq:"弱点科目トレ問"},
+      {main:"模試①全体分析・戦略見直し",method:"横断整理",toreq:"全科目弱点まとめ"},
+      {main:"W12振り返り・次週計画",method:"1週間の総整理",toreq:"残弱点の確認"},
+    ]},
+  { id:"w13",phase:2,label:"第13週",period:"7/21〜7/27",subject:"大原模試②受験・最終弱点潰し",color:"#F5A623",
+    goal:"模試②で全科目6割以上を目指す",round:"模試実施",note:"🎯 大原模試②",
+    days:[
+      {main:"模試②前：弱点集中",method:"弱点問題演習",toreq:"苦手科目トレ問"},
+      {main:"模試②前：時間配分練習",method:"本番形式練習",toreq:"過去問時間計測"},
+      {main:"大原模試②受験",method:"本番形式・時間計測",toreq:"模試全問（択一・選択）"},
+      {main:"模試②解説確認・労働系",method:"解説精読",toreq:"労働系誤問の再チャレンジ"},
+      {main:"模試②解説確認・社保系",method:"解説精読",toreq:"社保系誤問の再チャレンジ"},
+      {main:"最終弱点潰し",method:"△×問題演習",toreq:"全科目弱点最終"},
+      {main:"フェーズⅡ総括・フェーズⅢ準備",method:"1週間の総整理",toreq:"全弱点最終確認"},
+    ]},
+  { id:"w14",phase:3,label:"第14週",period:"7/28〜8/3",subject:"過去問演習（本番形式・時間計測）",color:"#E8445A",
+    goal:"本番形式で過去問を解き、時間配分を確認",round:"過去問演習",
+    days:[
+      {main:"過去問：労働系（本番形式）",method:"時間計測・本番形式",toreq:"過去問 労働系 全問"},
+      {main:"過去問：社保系（本番形式）",method:"時間計測・本番形式",toreq:"過去問 社保系 全問"},
+      {main:"過去問：選択式（本番形式）",method:"時間計測・本番形式",toreq:"過去問 選択式 全問"},
+      {main:"過去問誤問の復習",method:"解説精読",toreq:"誤問の再チャレンジ"},
+      {main:"苦手科目の集中演習",method:"△×問題演習",toreq:"苦手科目 全問"},
+      {main:"時間配分の最終調整",method:"本番形式練習",toreq:"全科目 横断問題"},
+      {main:"W14振り返り・弱点確認",method:"1週間の総整理",toreq:"残弱点の確認"},
+    ]},
+  { id:"w15",phase:3,label:"第15週",period:"8/4〜8/10",subject:"過去問演習（続）",color:"#E8445A",
+    goal:"複数年度の過去問で安定した得点力をつける",round:"過去問演習",
+    days:[
+      {main:"過去問②年度：労働系",method:"時間計測・本番形式",toreq:"過去問② 労働系 全問"},
+      {main:"過去問②年度：社保系",method:"時間計測・本番形式",toreq:"過去問② 社保系 全問"},
+      {main:"選択式の対策強化",method:"選択式特訓",toreq:"選択式 苦手問題"},
+      {main:"過去問誤問の復習",method:"解説精読",toreq:"誤問の再チャレンジ"},
+      {main:"苦手科目の最終演習",method:"△×問題演習",toreq:"苦手科目 全問"},
+      {main:"模試スコア推移の確認",method:"分析・整理",toreq:"全科目弱点最終"},
+      {main:"W15振り返り・直前期準備",method:"1週間の総整理",toreq:"残弱点の確認"},
+    ]},
+  { id:"w16",phase:3,label:"第16週",period:"8/11〜8/17",subject:"全科目最終横断整理",color:"#E8445A",
+    goal:"全科目の重要論点を最終確認",round:"最終整理",
+    days:[
+      {main:"労働系：最終横断整理",method:"キーワード確認",toreq:"労働系 重要問題"},
+      {main:"社保系：最終横断整理",method:"キーワード確認",toreq:"社保系 重要問題"},
+      {main:"選択式：最終対策",method:"選択式特訓",toreq:"選択式 重要問題"},
+      {main:"数値問題の最終確認",method:"数値の暗記確認",toreq:"数値系問題"},
+      {main:"一般常識の最終確認",method:"キーワード確認",toreq:"一般常識 重要問題"},
+      {main:"全科目総まとめ",method:"横断整理",toreq:"全科目重要問題"},
+      {main:"W16振り返り・最終週準備",method:"1週間の総整理",toreq:"残弱点の確認"},
+    ]},
+  { id:"w17",phase:3,label:"第17週",period:"8/18〜8/24",subject:"直前期・体調管理",color:"#E8445A",
+    goal:"コンディションを整え、本番で力を発揮する",round:"直前期",note:"📅 試験：8/23(日)",
+    days:[
+      {main:"最終確認：労働系キーワード",method:"軽めの復習",toreq:"重要キーワード確認のみ"},
+      {main:"最終確認：社保系キーワード",method:"軽めの復習",toreq:"重要キーワード確認のみ"},
+      {main:"選択式：最終キーワード確認",method:"軽めの復習",toreq:"選択式キーワード確認"},
+      {main:"持ち物・会場確認・軽い復習",method:"軽めの復習",toreq:"苦手箇所の最終確認"},
+      {main:"前日：完全休養・体調管理",method:"休養",toreq:"勉強なし（体を休める）"},
+      {main:"第58回社労士試験",method:"本番",toreq:"択一式・選択式 全問解答"},
+      {main:"試験後：お疲れさまでした！",method:"振り返り",toreq:"自己採点・リラックス"},
+    ]},
+];
+
+const SOCIAL_ROTATION = {
+  w1:["国年：第1〜3号被保険者の種別","厚年：被保険者資格の取得・喪失","健保：被保険者・被扶養者の範囲","国年：任意加入被保険者","厚年：適用事業所の範囲","横断：3科目 被保険者比較","振り返り：今週の社保枠復習"],
+  w2:["国年：被保険者期間の計算","厚年：標準報酬月額の決定","健保：標準報酬の決定・改定","国年：届出義務","厚年：資格喪失後の継続給付","横断：3科目 適用比較","振り返り：今週の社保枠復習"],
+  w3:["国年：保険料の種別と金額","厚年：保険料率・負担割合","健保：保険料率・報酬月額","国年：保険料の免除・猶予","厚年：保険料の納付・免除","横断：3科目 保険料比較","振り返り：今週の社保枠復習"],
+  w4:["国年：保険料の口座振替・前納","厚年：保険料の追納","健保：保険料の特例・免除","国年：保険料の追納要件","厚年：保険料と給付の関係","横断：3科目 保険料納付比較","振り返り：今週の社保枠復習"],
+  w5:["国年：老齢基礎年金の受給要件","厚年：老齢厚生年金の受給要件","健保：療養の給付の内容","国年：老齢基礎年金の繰上げ・繰下げ","厚年：在職老齢年金の仕組み","横断：老齢給付の比較","振り返り：今週の社保枠復習"],
+  w6:["国年：老齢基礎年金の額の計算","厚年：老齢厚生年金の報酬比例部分","健保：高額療養費の計算","国年：付加年金・国民年金基金","厚年：加給年金・振替加算","横断：老齢給付 金額比較","振り返り：今週の社保枠復習"],
+  w7:["国年：障害基礎年金の要件","厚年：障害厚生年金の要件","健保：傷病手当金の要件","国年：遺族基礎年金の要件","厚年：遺族厚生年金の要件","横断：障害・遺族給付の比較","振り返り：今週の社保枠復習"],
+  w8:["国年：障害基礎年金の額","厚年：障害厚生年金の額","健保：出産育児一時金","国年：寡婦年金・死亡一時金","厚年：中高齢寡婦加算","横断：障害・遺族給付 金額比較","振り返り：今週の社保枠復習"],
+  w9:["国年：全体の横断整理","厚年：全体の横断整理","健保：全体の横断整理","国年：選択式対策","厚年：選択式対策","横断：3科目完全比較","振り返り：フェーズⅠ社保総復習"],
+  w10:["国年：弱点問題演習","厚年：弱点問題演習","健保：弱点問題演習","国年：△問題2回転","厚年：△問題2回転","横断：3科目弱点横断","振り返り：今週の社保弱点確認"],
+  w11:["国年：×問題集中","厚年：×問題集中","健保：×問題集中","国年：選択式弱点","厚年：選択式弱点","横断：3科目最終弱点","振り返り：模試前社保確認"],
+  w12:["国年：模試前直前確認","厚年：模試前直前確認","健保：模試前直前確認","国年：模試後の誤問確認","厚年：模試後の誤問確認","横断：模試①社保分析","振り返り：模試①社保復習"],
+  w13:["国年：模試②前確認","厚年：模試②前確認","健保：模試②前確認","国年：模試②後の誤問","厚年：模試②後の誤問","横断：模試②社保分析","振り返り：フェーズⅡ社保総括"],
+  w14:["国年：過去問演習","厚年：過去問演習","健保：過去問演習","国年：過去問誤問確認","厚年：過去問誤問確認","横断：社保系過去問分析","振り返り：今週の社保過去問"],
+  w15:["国年：複数年度過去問","厚年：複数年度過去問","健保：複数年度過去問","国年：選択式過去問","厚年：選択式過去問","横断：社保選択式対策","振り返り：今週の社保過去問"],
+  w16:["国年：最終横断整理","厚年：最終横断整理","健保：最終横断整理","国年：最終キーワード","厚年：最終キーワード","横断：3科目最終まとめ","振り返り：社保 最終確認"],
+  w17:["国年：直前キーワード確認","厚年：直前キーワード確認","健保：直前キーワード確認","国年：軽め確認","厚年：軽め確認","横断：試験直前確認","試験当日：社保の要点"],
+};
+
+function calcDaysLeft() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  return Math.ceil((new Date('2026-08-23') - today) / 86400000);
+}
+
+function getTodayPosition() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const start = new Date('2026-04-28');
+  const diff = Math.floor((today - start) / 86400000);
+  if (diff < 0 || diff >= 119) return null;
+  return { weekId: `w${Math.floor(diff/7)+1}`, dayIdx: diff % 7 };
+}
+
+function weekProgress(week, checks) {
+  let done = 0;
+  const total = week.days.length * 4;
+  week.days.forEach((_, di) => {
+    if (checks[`${week.id}-${di}-s`]) done++;
+    TASK_KEYS.forEach(k => { if (checks[`${week.id}-${di}-${k}`]) done++; });
+  });
+  return { done, total, pct: Math.round((done/total)*100) };
+}
+
+function phaseProgress(phase, checks) {
+  const weeks = WEEK_DATA.filter(w => w.phase === phase);
+  let done = 0, total = 0;
+  weeks.forEach(w => { const p = weekProgress(w, checks); done += p.done; total += p.total; });
+  return { done, total, pct: total ? Math.round((done/total)*100) : 0 };
+}
+
+function ProgressBar({ pct, color, height = 6 }) {
+  return (
+    <div style={{background:"#21262D",borderRadius:height/2,overflow:"hidden",height}}>
+      <div style={{width:`${pct}%`,height:"100%",background:color,transition:"width 0.3s",borderRadius:height/2}}/>
+    </div>
+  );
+}
+
+function Checkbox({ checked, onChange, color }) {
+  return (
+    <div onClick={onChange} style={{width:20,height:20,borderRadius:4,
+      border:`2px solid ${checked?color:"#30363D"}`,background:checked?color:"transparent",
+      cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",
+      flexShrink:0,transition:"all 0.15s",userSelect:"none"}}>
+      {checked && <span style={{color:"#fff",fontSize:12,lineHeight:1}}>✓</span>}
+    </div>
+  );
+}
+
+function Header({ checks }) {
+  const daysLeft = calcDaysLeft();
+  let totalDone = 0;
+  const totalPossible = WEEK_DATA.reduce((a,w) => a + w.days.length*4, 0);
+  WEEK_DATA.forEach(w => w.days.forEach((_,di) => {
+    if (checks[`${w.id}-${di}-s`]) totalDone++;
+    TASK_KEYS.forEach(k => { if (checks[`${w.id}-${di}-${k}`]) totalDone++; });
+  }));
+  const pct = Math.round((totalDone/totalPossible)*100);
+  const dayColor = daysLeft <= 30 ? "#E8445A" : daysLeft <= 60 ? "#F5A623" : "#4A9EFF";
+
+  return (
+    <div style={{background:BG_CARD,borderBottom:`1px solid ${BG_BORDER}`,padding:"14px 16px 10px",
+      position:"sticky",top:0,zIndex:100}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:8}}>
+        <div>
+          <div style={{fontSize:17,fontWeight:700,color:"#E6EDF3"}}>社労士学習スケジュール</div>
+          <div style={{fontSize:11,color:"#8B949E",marginTop:2}}>第58回 2026年8月23日（日）</div>
+        </div>
+        <div style={{textAlign:"right"}}>
+          <div style={{fontSize:30,fontWeight:700,color:dayColor,lineHeight:1}}>{daysLeft}</div>
+          <div style={{fontSize:10,color:"#8B949E"}}>日後</div>
+        </div>
+      </div>
+      <div style={{display:"flex",alignItems:"center",gap:8}}>
+        <div style={{flex:1}}><ProgressBar pct={pct} color="#4A9EFF" height={8}/></div>
+        <span style={{fontSize:12,color:"#E6EDF3",fontWeight:600,whiteSpace:"nowrap"}}>
+          {totalDone}/{totalPossible} ({pct}%)
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function PhaseTab({ phase, setPhase, checks }) {
+  return (
+    <div style={{display:"flex",background:BG_CARD,borderBottom:`1px solid ${BG_BORDER}`,padding:"0 16px"}}>
+      {[1,2,3].map(p => {
+        const {pct} = phaseProgress(p, checks);
+        const active = phase === p;
+        const labels = ["Ⅰ","Ⅱ","Ⅲ"];
+        return (
+          <button key={p} onClick={() => setPhase(p)} style={{flex:1,background:"none",border:"none",
+            cursor:"pointer",padding:"10px 4px",fontFamily:"inherit",
+            borderBottom:active?`2px solid ${PC[p].color}`:"2px solid transparent",
+            color:active?PC[p].color:"#8B949E",fontSize:13,fontWeight:active?700:400,transition:"all 0.2s"}}>
+            フェーズ{labels[p-1]} <span style={{fontSize:11}}>({pct}%)</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Legend() {
+  return (
+    <div style={{padding:"7px 16px",display:"flex",gap:10,flexWrap:"wrap",
+      background:BG_MAIN,borderBottom:`1px solid ${BG_BORDER}`,alignItems:"center"}}>
+      <span style={{fontSize:11,color:"#8B949E"}}>凡例：</span>
+      {["国年","厚年","健保"].map((s,i) => (
+        <span key={s} style={{fontSize:11,color:SOCIAL_COLORS[i*2],display:"flex",alignItems:"center",gap:3}}>
+          <span style={{display:"inline-block",width:8,height:8,background:SOCIAL_COLORS[i*2],borderRadius:2}}/>
+          {s}
+        </span>
+      ))}
+      <span style={{fontSize:11,color:"#555"}}>|</span>
+      {TASK_LABELS.map((l,i) => (
+        <span key={l} style={{fontSize:11,color:TASK_COLORS[i],display:"flex",alignItems:"center",gap:3}}>
+          <span style={{display:"inline-block",width:8,height:8,background:TASK_COLORS[i],borderRadius:2}}/>
+          {l}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function DayCard({ week, dayIdx, day, checks, toggle, isToday }) {
+  const socialKey = `${week.id}-${dayIdx}-s`;
+  const socialTopic = (SOCIAL_ROTATION[week.id]||[])[dayIdx]||"";
+  const sc = SOCIAL_COLORS[dayIdx];
+  const allDone = TASK_KEYS.every(k => checks[`${week.id}-${dayIdx}-${k}`]) && checks[socialKey];
+
+  return (
+    <div style={{background:isToday?"#1C2128":BG_MAIN,borderRadius:8,
+      border:`1px solid ${isToday?"#4A9EFF44":allDone?"#2ECC7144":BG_BORDER}`,
+      padding:"10px 12px",marginBottom:6}}>
+      <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8}}>
+        <span style={{fontSize:11,fontWeight:700,color:"#8B949E",background:BG_CARD,
+          borderRadius:4,padding:"2px 7px"}}>{DAY_NAMES[dayIdx]}</span>
+        {isToday && <span style={{fontSize:10,color:"#4A9EFF",background:"#0D1F33",
+          borderRadius:4,padding:"1px 5px",fontWeight:600}}>今日</span>}
+        {allDone && <span style={{fontSize:10,color:"#2ECC71",background:"#0D2A1A",
+          borderRadius:4,padding:"1px 5px"}}>完了</span>}
+      </div>
+
+      <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:7,
+        background:BG_CARD,borderRadius:6,padding:"8px 10px",borderLeft:`3px solid ${sc}`}}>
+        <Checkbox checked={!!checks[socialKey]} onChange={() => toggle(socialKey)} color={sc}/>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontSize:10,color:sc,fontWeight:600,marginBottom:2}}>
+            社会保険枠（20分）— {SOCIAL_SUBJECTS[dayIdx]}
+          </div>
+          <div style={{fontSize:12,color:"#C9D1D9",lineHeight:1.4}}>{socialTopic}</div>
+        </div>
+      </div>
+
+      <div style={{background:BG_CARD,borderRadius:6,padding:"8px 10px",borderLeft:`3px solid ${week.color}`}}>
+        <div style={{fontSize:10,color:week.color,fontWeight:600,marginBottom:4}}>メイン科目（45分）</div>
+        <div style={{fontSize:12,color:"#E6EDF3",fontWeight:500,marginBottom:3}}>{day.main}</div>
+        <div style={{fontSize:11,color:"#8B949E",marginBottom:7}}>
+          {day.method}　|　{day.toreq}
+        </div>
+        <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+          {TASK_KEYS.map((k,ki) => {
+            const key = `${week.id}-${dayIdx}-${k}`;
+            return (
+              <div key={k} style={{display:"flex",alignItems:"center",gap:4}}>
+                <Checkbox checked={!!checks[key]} onChange={() => toggle(key)} color={TASK_COLORS[ki]}/>
+                <span style={{fontSize:11,color:checks[key]?TASK_COLORS[ki]:"#8B949E"}}>{TASK_LABELS[ki]}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WeekCard({ week, checks, toggle, open, onToggle, todayPos }) {
+  const {done, total, pct} = weekProgress(week, checks);
+  const isCurrent = todayPos && todayPos.weekId === week.id;
+  return (
+    <div style={{marginBottom:8,borderRadius:10,overflow:"hidden",
+      border:`1px solid ${isCurrent?week.color+"55":BG_BORDER}`}}>
+      <div onClick={onToggle} style={{display:"flex",alignItems:"center",gap:10,padding:"11px 14px",
+        background:BG_CARD,cursor:"pointer",userSelect:"none",
+        borderBottom:open?`1px solid ${BG_BORDER}`:"none"}}>
+        <div style={{width:4,height:34,background:week.color,borderRadius:2,flexShrink:0}}/>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:2,flexWrap:"wrap"}}>
+            <span style={{fontSize:13,fontWeight:700,color:"#E6EDF3"}}>{week.label}</span>
+            <span style={{fontSize:11,color:"#8B949E"}}>{week.period}</span>
+            {week.note && <span style={{fontSize:11,color:"#F5A623",background:"#2A1F0D",
+              borderRadius:4,padding:"1px 5px"}}>{week.note}</span>}
+            {isCurrent && <span style={{fontSize:10,color:week.color,background:`${week.color}22`,
+              borderRadius:4,padding:"1px 5px",fontWeight:600}}>今週</span>}
+          </div>
+          <div style={{fontSize:11,color:week.color,marginBottom:4}}>{week.subject}</div>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <div style={{flex:1}}><ProgressBar pct={pct} color={week.color} height={4}/></div>
+            <span style={{fontSize:11,color:pct===100?"#2ECC71":"#8B949E",whiteSpace:"nowrap"}}>
+              {done}/{total} ({pct}%)
+            </span>
+          </div>
+        </div>
+        <div style={{color:"#8B949E",fontSize:12,transform:open?"rotate(180deg)":"none",
+          transition:"transform 0.2s",flexShrink:0}}>▼</div>
+      </div>
+      {open && (
+        <div style={{padding:"10px 12px",background:BG_MAIN}}>
+          <div style={{display:"flex",gap:6,marginBottom:10,flexWrap:"wrap",alignItems:"center"}}>
+            <span style={{fontSize:11,color:"#8B949E"}}>目標：</span>
+            <span style={{fontSize:11,color:"#C9D1D9"}}>{week.goal}</span>
+            <span style={{fontSize:11,color:"#555",margin:"0 4px"}}>|</span>
+            <span style={{fontSize:11,color:"#8B949E"}}>{week.round}</span>
+          </div>
+          {week.days.map((day,di) => (
+            <DayCard key={di} week={week} dayIdx={di} day={day}
+              checks={checks} toggle={toggle}
+              isToday={todayPos&&todayPos.weekId===week.id&&todayPos.dayIdx===di}/>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function App() {
+  const [checks, setChecks] = useState({});
+  const [phase, setPhase] = useState(1);
+  const [openWeeks, setOpenWeeks] = useState({});
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('sr-v3');
+      if (saved) setChecks(JSON.parse(saved));
+    } catch(e) {}
+    const pos = getTodayPosition();
+    if (pos) {
+      setOpenWeeks({ [pos.weekId]: true });
+      const w = WEEK_DATA.find(w => w.id === pos.weekId);
+      if (w) setPhase(w.phase);
+    }
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try { localStorage.setItem('sr-v3', JSON.stringify(checks)); } catch(e) {}
+  }, [checks, loaded]);
+
+  const toggle = useCallback(key => setChecks(prev => ({...prev, [key]: !prev[key]})), []);
+  const todayPos = useMemo(() => getTodayPosition(), []);
+  const filteredWeeks = WEEK_DATA.filter(w => w.phase === phase);
+
+  return (
+    <div style={{fontFamily:"'Noto Sans JP',sans-serif",background:BG_MAIN,minHeight:"100vh",color:"#E6EDF3"}}>
+      <Header checks={checks}/>
+      <PhaseTab phase={phase} setPhase={setPhase} checks={checks}/>
+      <Legend/>
+      <div style={{padding:"10px 12px 80px"}}>
+        {filteredWeeks.map(week => (
+          <WeekCard key={week.id} week={week} checks={checks} toggle={toggle}
+            open={!!openWeeks[week.id]}
+            onToggle={() => setOpenWeeks(prev => ({...prev, [week.id]: !prev[week.id]}))}
+            todayPos={todayPos}/>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
